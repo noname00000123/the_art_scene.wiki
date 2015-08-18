@@ -132,3 +132,68 @@ bundle exec thor datashift:generate:excel -m Spree::Product -r spree_product_tem
 > NOTE: bundler install didn't get the latest version from git. Brought down 0.5.0 rather than 0.6.0. Dependency mismatched. Breaking change. [See git issue](https://github.com/bundler/bundler/issues/2204) 6/7/15 3AM Successful migration
 
 ```
+
+
+##### Using Spree's REST API
+
+###### Making an API call
+Spree Administrators are granted an API Key, it is stored [here](/admin/users/[Spree::User[:id]]/edit)
+Calls to the API are formed as per below example. Replace "ADMINISTRATOR_API_KEY" with your key.
+
+~~~curl
+$ curl --header "X-Spree-Token: ADMINSTRATOR_API_KEY" http://example.com/api/products.json
+~~~
+
+Or, pass token to URI query parameter
+
+~~~curl
+$ curl http://example.com/api/products.json?token=YOUR_KEY_HERE
+~~~
+
+May prove be a more elegant solution than 'datashift_spree' extension.
+
+[Darwin](https://github.com/darwin/csv2json) converts csv to json. With appropriately formed spreadsheet, generate JSON and upload via API.
+or Node.js [csvtojson](https://github.com/Keyang/node-csvtojson)
+
+> Issue: We risk invalid data uploads without datashift_spree's inbuilt data validation.
+
+https://guides.spreecommerce.com/developer/migration.html
+
+http://stackoverflow.com/questions/1325865/what-is-the-standard-way-to-dump-db-to-yml-fixtures-in-rails
+```ruby 
+namespace :db do
+  namespace :fixtures do    
+    desc 'Create YAML test fixtures from data in an existing database.  
+    Defaults to development database.  Specify RAILS_ENV=production on command line to override.'
+    task :dump => :environment do
+      sql  = "SELECT * FROM %s"
+      skip_tables = ["schema_migrations"]
+      ActiveRecord::Base.establish_connection(Rails.env)
+      (ActiveRecord::Base.connection.tables - skip_tables).each do |table_name|
+        i = "000"
+        File.open("#{Rails.root}/test/fixtures/#{table_name}.yml.new", 'w') do |file|
+          data = ActiveRecord::Base.connection.select_all(sql % table_name)
+          file.write data.inject({}) { |hash, record|
+            hash["#{table_name}_#{i.succ!}"] = record
+            hash
+          }.to_yaml
+        end
+      end
+    end
+  end
+end
+```
+##### Alternatives to Datashift
+Write CLI to communicate with Spree's [**REST API**](https://guides.spreecommerce.com/api/)
+
+- [API Documentation: Products (official)](https://guides.spreecommerce.com/api/products.html)
+- [Usage examples](https://github.com/radar/spree_api_examples/blob/b962e0bf4eda71bc0dde50b0328b04af6feceb66/examples/images/product_image_creation.rb)
+- [More examples](https://gist.github.com/jcowhigjr/4021246)
+
+____
+
+**Alternate extensions** seem inactive, last Git commits go back years, presuming they're redundant or restricted to earlier versions of Spree. **Have not tested**.
+
+- [Spree Importer](https://github.com/ginlane/spree_importer)
+- [Spree Editor](https://github.com/spree-contrib/spree_editor)
+    
